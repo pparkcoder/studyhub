@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.studyhub.common.exception.BusinessException;
@@ -34,7 +35,9 @@ public class ReservationService {
 	private final ReservationRepository reservationRepository;
 	private final CafeInfoPort cafeInfoPort;
 
-	@Transactional
+	// MySQL의 기본 트랜잭션 격리 수준인 REPEATABLE READ에서는 락 이전의 첫 조회 시점 스냅샷을 계속 읽어 중복 예약이 발생함
+	// READ COMMITTED로 조회마다 최신 스냅샷을 읽어, 락 획득 후의 중복 확인이 최신 상태를 보도록 함
+	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public ReservationCreateResponse reserve(Long memberId, ReservationCreateRequest request) {
 		Long cafeId = request.getCafeId();
 		Long seatId = request.getSeatId();
@@ -68,7 +71,9 @@ public class ReservationService {
 		return ReservationCreateResponse.from(savedReservation);
 	}
 
-	@Transactional
+	// MySQL의 기본 트랜잭션 격리 수준인 REPEATABLE READ에서는 락 이전의 첫 조회 시점 스냅샷을 계속 읽어 중복 예약이 발생함
+	// READ COMMITTED로 조회마다 최신 스냅샷을 읽어, 락 획득 후의 중복 확인이 최신 상태를 보도록 함
+	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public ReservationCreateResponse moveSeat(Long memberId, Long reservationId, ReservationMoveRequest request) {
 		validateMember(memberId);
 		Reservation reservation = validateReservation(memberId, reservationId);

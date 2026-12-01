@@ -1,0 +1,33 @@
+
+
+  █ THRESHOLDS 
+
+    http_req_duration{name:reserve}
+    ✓ 'max>=0' max=2.02s
+
+
+  █ TOTAL RESULTS 
+
+    CUSTOM
+    reservation_fail...............: 99     6.184594/s
+    reservation_success............: 1      0.062471/s
+
+    HTTP
+    http_req_duration..............: avg=625.95ms med=93.09ms p(95)=1.97s    p(99)=2.01s    max=2.02s
+      { expected_response:true }...: avg=110.64ms med=92.97ms p(95)=103.19ms p(99)=611.99ms max=1.29s
+      { name:reserve }.............: avg=1.76s    med=1.8s    p(95)=2s       p(99)=2.01s    max=2.02s
+    http_req_failed................: 66.33% 199 out of 300
+    http_reqs......................: 300    18.741194/s
+
+    EXECUTION
+    iteration_duration.............: avg=4.77s    med=4.81s   p(95)=5.01s    p(99)=5.02s    max=5.02s
+    iterations.....................: 100    6.247065/s
+    vus............................: 7      min=0          max=100
+    vus_max........................: 100    min=100        max=100
+
+    NETWORK
+    data_received..................: 149 kB 9.3 kB/s
+    data_sent......................: 93 kB  5.8 kB/s
+
+
+
