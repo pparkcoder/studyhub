@@ -47,4 +47,17 @@ public class CafeSearchResponse {
 		);
 	}
 
+	public static CafeSearchResponse of(Cafe cafe, int seatCount, String mainImageUrl) {
+		return new CafeSearchResponse(
+			cafe.getId(),
+			cafe.getName(),
+			cafe.getAddress(),
+			cafe.getRegion(),
+			mainImageUrl,
+			seatCount,
+			cafe.getOpenTime(),
+			cafe.getCloseTime()
+		);
+	}
+
 }

@@ -31,8 +31,10 @@ import com.studyhub.cafe.dto.request.SeatCreateRequest;
 import com.studyhub.cafe.dto.request.SeatUpdateRequest;
 import com.studyhub.cafe.dto.response.CafeDetailResponse;
 import com.studyhub.cafe.dto.response.CafeImageResponse;
+import com.studyhub.cafe.dto.response.CafeMainImage;
 import com.studyhub.cafe.dto.response.CafeRegisterResponse;
 import com.studyhub.cafe.dto.response.CafeSearchResponse;
+import com.studyhub.cafe.dto.response.CafeSeatCount;
 import com.studyhub.cafe.dto.response.SeatResponse;
 import com.studyhub.cafe.port.AddressResolver;
 import com.studyhub.cafe.port.OwnerValidator;
@@ -41,10 +43,13 @@ import com.studyhub.cafe.repository.CafeRepository;
 import com.studyhub.common.exception.BusinessException;
 import com.studyhub.common.exception.CafeErrorCode;
 
+import jakarta.persistence.EntityManagerFactory;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class CafeService {
 
 	private final OwnerValidator ownerValidator;
@@ -53,6 +58,7 @@ public class CafeService {
 	private final CafeSearchCache cafeSearchCache;
 	private final AddressResolver addressResolver;
 	private final TransactionTemplate transactionTemplate;
+	private final EntityManagerFactory entityManagerFactory;
 
 	public CafeRegisterResponse registerCafe(CafeRegisterRequest request, Long memberId) {
 		validateOwner(memberId);
@@ -82,10 +88,7 @@ public class CafeService {
 		List<CafeSearchResponse> response = cacheKey
 			.flatMap(cafeSearchCache::get)
 			.orElseGet(() -> {
-				List<CafeSearchResponse> result = cafeRepository.search(request.getRegion(), request.getKeyword())
-					.stream()
-					.map(CafeSearchResponse::from)
-					.toList();
+				List<CafeSearchResponse> result = findSearchResults(request);
 				cacheKey.ifPresent(key -> cafeSearchCache.put(key, result));
 				return result;
 			});
@@ -273,5 +276,31 @@ public class CafeService {
 	private ResolvedAddress resolveAddress(String address) {
 		return addressResolver.resolve(address)
 			.orElseThrow(() -> new BusinessException(CafeErrorCode.ADDRESS_NOT_FOUND));
+	}
+
+	private List<CafeSearchResponse> findSearchResults(CafeSearchRequest request) {
+		List<Cafe> cafes = cafeRepository.search(request.getRegion(), request.getKeyword());
+		if (cafes.isEmpty()) {
+			return List.of();
+		}
+		List<Long> cafeIds = cafes.stream()
+			.map(Cafe::getId)
+			.toList();
+
+		Map<Long, Long> seatCounts = cafeRepository.countSeatsByCafeIds(cafeIds)
+			.stream()
+			.collect(Collectors.toMap(CafeSeatCount::cafeId, CafeSeatCount::seatCount));
+
+		Map<Long, String> mainImageUrls = cafeRepository.findMainImagesByCafeIds(cafeIds)
+			.stream()
+			.collect(Collectors.toMap(CafeMainImage::cafeId, CafeMainImage::imageUrl,
+				(first, second) -> first));// 같은 카페에 sort_order가 같은 이미지가 여러 개면 첫 번째 사용
+
+		return cafes.stream()
+			.map(cafe -> CafeSearchResponse.of(
+				cafe,
+				seatCounts.getOrDefault(cafe.getId(), 0L).intValue(),
+				mainImageUrls.get(cafe.getId())))
+			.toList();
 	}
 }
