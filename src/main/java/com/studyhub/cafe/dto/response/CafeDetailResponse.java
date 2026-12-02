@@ -22,14 +22,20 @@ public class CafeDetailResponse {
 	}
 
 	public static CafeDetailResponse from(Cafe cafe) {
+		List<CafeImageResponse> images = cafe.getImages().stream()
+			.map(CafeImageResponse::from)
+			.toList();
+
+		List<SeatResponse> seats = cafe.getSeats().stream()
+			.map(SeatResponse::from)
+			.toList();
+
+		String mainImageUrl = images.isEmpty() ? null : images.get(0).getImageUrl();
+
 		return new CafeDetailResponse(
-			CafeSearchResponse.from(cafe),
-			cafe.getImages().stream()
-				.map(CafeImageResponse::from)
-				.toList(),
-			cafe.getSeats().stream()
-				.map(SeatResponse::from)
-				.toList()
+			CafeSearchResponse.of(cafe, seats.size(), mainImageUrl),
+			images,
+			seats
 		);
 	}
 }
