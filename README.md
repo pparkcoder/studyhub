@@ -6,7 +6,7 @@
 
 | 기간 | 인원 | 역할 | 블로그 |
 | --- | --- | --- | --- |
-| 2026.07 ~ 진행 중 | 1명 | 백엔드 설계·개발·성능 측정 | [pparkcoder.tistory.com]([https://pparkcoder.tistory.com/category/%EA%B0%9C%EB%B0%9C%EC%A7%84%ED%96%89%EB%AA%A9%EB%A1%9D/%EC%8A%A4%ED%84%B0%EB%94%94%EC%B9%B4%ED%8E%98%20%ED%86%B5%ED%95%A9%20%EC%A1%B0%ED%9A%8C%20%ED%94%8C%EB%9E%AB%ED%8F%BC]|
+| 2026.07 ~ 진행 중 | 1명 | 백엔드 설계·개발·성능 측정 | [pparkcoder.tistory.com](https://pparkcoder.tistory.com/category/%EA%B0%9C%EB%B0%9C%EC%A7%84%ED%96%89%EB%AA%A9%EB%A1%9D/%EC%8A%A4%ED%84%B0%EB%94%94%EC%B9%B4%ED%8E%98%20%ED%86%B5%ED%95%A9%20%EC%A1%B0%ED%9A%8C%20%ED%94%8C%EB%9E%AB%ED%8F%BC)|
 
 <br>
 
