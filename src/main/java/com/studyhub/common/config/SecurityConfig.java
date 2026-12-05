@@ -14,18 +14,20 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
+import com.studyhub.common.exception.CommonErrorCode;
 import com.studyhub.common.security.JwtAuthenticationFilter;
+import com.studyhub.common.security.SecurityErrorResponseWriter;
 
-import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 
 @Configuration
 @RequiredArgsConstructor
 @EnableWebSecurity
-@EnableMethodSecurity(prePostEnabled = true)
+@EnableMethodSecurity
 public class SecurityConfig {
 
 	private final JwtAuthenticationFilter jwtAuthenticationFilter;
+	private final SecurityErrorResponseWriter securityErrorResponseWriter;
 
 	@Bean
 	public SecurityFilterChain securityFilterChain(HttpSecurity http) {
@@ -44,16 +46,10 @@ public class SecurityConfig {
 				.anyRequest().authenticated()
 			)
 			.exceptionHandling(handling -> handling
-				.authenticationEntryPoint((request, response, authException) -> {
-					response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-					response.setContentType("application/json;charset=utf-8");
-					response.getWriter().write("{\"message\":\"인증이 필요합니다.\"}");
-				})
-				.accessDeniedHandler((request, response, accessDeniedException) -> {
-					response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-					response.setContentType("application/json;charset=utf-8");
-					response.getWriter().write("{\"message\":\"접근 권한이 없습니다.\"}");
-				})
+				.authenticationEntryPoint((request, response, authException) ->
+					securityErrorResponseWriter.write(response, CommonErrorCode.UNAUTHORIZED))
+				.accessDeniedHandler((request, response, accessDeniedException) ->
+					securityErrorResponseWriter.write(response, CommonErrorCode.FORBIDDEN))
 			)
 			.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 		return http.build();

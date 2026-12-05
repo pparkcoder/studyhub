@@ -43,8 +43,8 @@ public class GlobalExceptionHandler {
 	// @PreAuthorize 권한 검증 실패 (Exception 핸들러에 잡혀 500이 되지 않도록 403으로 변환)
 	@ExceptionHandler(AccessDeniedException.class)
 	public ResponseEntity<ErrorResponse> handleAccessDeniedException(AccessDeniedException e) {
-		return ResponseEntity.status(HttpStatus.FORBIDDEN)
-			.body(new ErrorResponse("ACCESS_DENIED", "접근 권한이 없습니다."));
+		CommonErrorCode errorCode = CommonErrorCode.FORBIDDEN;
+		return ResponseEntity.status(errorCode.getStatus()).body(ErrorResponse.of(errorCode));
 	}
 
 	@ExceptionHandler(Exception.class)
