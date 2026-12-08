@@ -1,0 +1,6 @@
+spring:
+  ai:
+    anthropic:
+      api-key: test-dummy-key
+kakao:
+  rest-api-key: test-dummy-key

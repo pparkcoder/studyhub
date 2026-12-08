@@ -50,12 +50,16 @@ dependencies {
     annotationProcessor 'jakarta.persistence:jakarta.persistence-api'
     // ArchUnit
     testImplementation 'com.tngtech.archunit:archunit-junit5:1.3.0'
+    // Test
+    testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+    testImplementation 'org.testcontainers:testcontainers-mysql'
     // Redis
     implementation 'org.springframework.boot:spring-boot-starter-data-redis'
     // Spring AI
     implementation 'org.springframework.ai:spring-ai-starter-model-anthropic'
     // RestClient
     implementation 'org.springframework.boot:spring-boot-starter-restclient'
+
 }
 
 def querydslDir = "$buildDir/generated/querydsl"
