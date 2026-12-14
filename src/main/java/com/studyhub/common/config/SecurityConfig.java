@@ -42,6 +42,7 @@ public class SecurityConfig {
 				.requestMatchers("/error").permitAll()
 				.requestMatchers("/auth/**").permitAll()
 				.requestMatchers("/member/signup").permitAll()
+				.requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
 				.requestMatchers(HttpMethod.GET, "/cafe/**").permitAll()
 				.anyRequest().authenticated()
 			)

@@ -59,6 +59,8 @@ dependencies {
     implementation 'org.springframework.ai:spring-ai-starter-model-anthropic'
     // RestClient
     implementation 'org.springframework.boot:spring-boot-starter-restclient'
+    // Health Check
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
 
 }
 
