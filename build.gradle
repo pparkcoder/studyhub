@@ -61,7 +61,9 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-restclient'
     // Health Check
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
-
+    // Flyway
+    implementation 'org.springframework.boot:spring-boot-starter-flyway'
+    runtimeOnly 'org.flywaydb:flyway-mysql'
 }
 
 def querydslDir = "$buildDir/generated/querydsl"
