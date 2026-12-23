@@ -251,12 +251,12 @@ erDiagram
 | 분류 | 기술 |
 | --- | --- |
 | Language / Framework | Java 17, Spring Boot 4.1, Spring Security, Spring Data JPA, QueryDSL |
-| Database / Cache | MySQL 8.0, Redis 7 |
+| Database / Cache | MySQL 8.0 (로컬·테스트), MySQL 8.4 (RDS), Redis 7 |
 | AI / 외부 API | Spring AI (Anthropic Claude `claude-haiku-4-5`), 카카오 로컬 API |
 | 인증 | JWT (jjwt 0.13) |
 | Test / Quality | JUnit 5, ArchUnit, k6 (성능 측정) |
-| Infra | Docker Compose (로컬) |
-
+| Infra / CI·CD | Docker, Docker Compose, AWS (EC2, RDS), GitHub Actions, GHCR, Flyway |
+<!--
 <br>
 
 ## API
@@ -288,7 +288,7 @@ erDiagram
 | POST | `/ai-search` | 자연어 카페 검색 | 필요 |
 
 </details>
-
+-->
 <br>
 
 ## 실행 방법
@@ -326,7 +326,7 @@ k6 run -q perf/cafe-search.js
 ```
 
 </details>
-
+<!--
 <br>
 
 ## 테스트
@@ -335,9 +335,113 @@ k6 run -q perf/cafe-search.js
 
 현재 포함된 테스트
 - `ModuleDependencyTest`: ArchUnit으로 모듈 경계 규칙 11개 검증
-
+-->
 <br>
 
 ## 배포
 
-> AWS 배포 단계가 끝나면 배포 구조와 CI/CD 흐름을 정리할 예정입니다.
+AWS(EC2, RDS)에 Docker로 배포하고, GitHub Actions로 테스트부터 배포까지 자동화했습니다. `main`에 푸시하면 테스트 → 이미지 빌드 → EC2 배포 → 헬스 체크가 차례로 실행됩니다.
+
+### 배포 구조
+
+```mermaid
+flowchart LR
+    DEV[개발자<br>main에 push]
+
+    subgraph GA[GitHub Actions]
+        TEST[test<br>Gradle 테스트] --> BUILD[Docker 이미지 빌드]
+    end
+
+    GHCR[(GHCR<br>이미지 저장소)]
+
+    subgraph EC2[AWS EC2 - Docker Compose]
+        APP[studyhub-app<br>Spring Boot]
+        REDIS[(studyhub-redis<br>Redis 7)]
+    end
+
+    RDS[(AWS RDS<br>MySQL 8.4)]
+
+    DEV --> TEST
+    BUILD -- "이미지 push" --> GHCR
+    BUILD -- "SSH 접속<br>compose pull + up" --> APP
+    GHCR -. "이미지 pull" .-> APP
+    APP --> REDIS
+    APP --> RDS
+```
+
+| 구성 | 내용 |
+| --- | --- |
+| 서버 | EC2 (Ubuntu 24.04, t3.small), Docker Compose로 앱과 Redis 실행 |
+| DB | RDS MySQL 8.4. 앱 서버와 분리해 서버를 바꿔도 데이터가 유지됩니다. 스키마는 앱 시작 시 Flyway가 적용합니다 |
+| Redis | EC2의 컨테이너 (`redis:7-alpine`) |
+| 이미지 저장소 | GHCR (GitHub Container Registry) |
+| CI/CD | GitHub Actions ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)) |
+| 설정 | `prod` 프로필, 환경변수로 주입 ([`docker/docker-compose.prod.yml`](docker/docker-compose.prod.yml)) |
+| 상태 확인 | Spring Actuator `/actuator/health` |
+
+<br>
+
+### CI/CD 흐름
+
+1. **트리거**: `main` 푸시 시 전체 흐름이 실행되고, PR은 테스트만 실행합니다.
+2. **test**: `./gradlew test`를 실행합니다. 테스트가 Testcontainers로 MySQL과 Redis를 직접 띄우고 테스트용 더미 키를 쓰기 때문에, 실행 환경에 DB나 시크릿을 따로 준비하지 않습니다.
+3. **이미지 빌드·푸시**: EC2에 맞춰 `linux/amd64`로 빌드하고, `latest`와 커밋 해시 두 개의 태그로 GHCR에 올립니다.
+4. **EC2 배포**: SSH로 접속해 compose 파일을 전송하고, 방금 푸시한 커밋 해시를 `IMAGE_TAG`로 넘겨 `docker compose pull`, `up -d`를 실행합니다. 쓰지 않는 이전 이미지는 지웁니다.
+5. **헬스 체크**: 5초 간격으로 최대 30번 `/actuator/health`가 `UP`인지 확인하고, 끝까지 `UP`이 아니면 배포를 실패로 처리합니다.
+
+첫 실행 기준으로 test는 약 2분, deploy는 약 3분(이미지 빌드 약 1분 40초, 빌드 캐시 없음) 걸렸습니다.
+
+<br>
+
+### 배포 설계에서 신경 쓴 점
+
+| 주제 | 선택 | 이유 |
+| --- | --- | --- |
+| 이미지 태그 | 커밋 해시 + `latest` | 서버에서 실행 중인 버전이 어느 커밋인지 바로 확인할 수 있고, 이전 해시로 `IMAGE_TAG`를 바꿔 되돌릴 수 있습니다. |
+| 비밀 값 | GitHub Secrets, EC2의 `.env`(권한 600) | API 키와 DB 비밀번호는 저장소, 이미지, 로그에 남기지 않습니다. 워크플로 파일은 공개되므로 값은 이름으로만 참조합니다. |
+| 배포용 SSH 키 | CI 전용 키를 새로 발급 | 내 접속 키와 분리해, 문제가 생기면 이 키만 서버에서 지우면 됩니다. |
+| GHCR 로그인 | 실행마다 발급되는 `GITHUB_TOKEN` | 개인 액세스 토큰을 저장하지 않아도 됩니다. 푸시 권한은 배포 job에만 줍니다. |
+| DB 스키마 | Flyway | 앱 시작 시 마이그레이션이 적용되어 서버에서 SQL을 직접 실행하지 않습니다. |
+| 배포 확인 | 헬스 체크 반복 확인 | 컨테이너가 떠 있어도 앱이 `UP`이 아니면 배포를 실패로 처리합니다. |
+
+<br>
+
+### 한계와 개선 방향
+
+- **22번 포트 개방**: GitHub 러너의 IP가 고정되어 있지 않아 SSH 포트를 `0.0.0.0/0`으로 열었습니다. 대신 비밀번호 로그인을 끄고 배포 전용 키로만 접속하게 했습니다. 실무라면 SSH 포트를 열지 않는 방식(AWS Systems Manager 등)으로 바꿀 수 있습니다.
+- **단일 서버**: 서버 1대에서 컨테이너를 교체하므로 배포 순간 짧은 중단이 있습니다. 무중단 배포와 여러 대 배포는 구성하지 않았습니다.
+- **도메인·HTTPS 없음**: `http://<EC2 퍼블릭 IP>:8080`으로 접속합니다. 퍼블릭 IP는 EC2를 중지했다 켜면 바뀔 수 있어 README에 적지 않았습니다.
+
+<details>
+<summary>배포 설정 항목 보기</summary>
+
+**GitHub Secrets** (배포 job에서 사용)
+
+| 이름 | 설명 |
+| --- | --- |
+| `EC2_HOST` | EC2 퍼블릭 IP |
+| `EC2_USER` | EC2 접속 사용자 |
+| `EC2_SSH_KEY` | 배포 전용 SSH 비밀키 |
+
+**EC2의 `.env`** (compose가 컨테이너에 주입)
+
+| 이름 | 설명 |
+| --- | --- |
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | RDS 접속 정보 |
+| `JWT_SECRET` | JWT 서명 키 |
+| `ANTHROPIC_API_KEY` | Claude API 키 |
+| `KAKAO_REST_API_KEY` | 카카오 REST API 키 |
+
+</details>
+
+<br>
+
+### 배포 블로그
+
+| 블로그 | 내용 |
+| --- | --- |
+| [Docker 1~3](https://pparkcoder.tistory.com/링크) | 애플리케이션 컨테이너화 |
+| [AWS 1 - 인프라 구성](https://pparkcoder.tistory.com/링크) | EC2, RDS, 보안 그룹 구성 |
+| [AWS 2 - 첫 배포](https://pparkcoder.tistory.com/링크) | GHCR 푸시, EC2 수동 배포, Flyway 적용 |
+| [AWS 3 - GitHub Actions로 CI/CD 구성하기](https://pparkcoder.tistory.com/링크) | 워크플로 작성, Secrets와 배포용 SSH 키 |
+| [AWS 4 - 이전 CI/CD 방식과 비교](https://pparkcoder.tistory.com/링크) | S3 + CodeDeploy 방식과의 차이 |
