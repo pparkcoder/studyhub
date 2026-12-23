@@ -256,7 +256,7 @@ erDiagram
 | 인증 | JWT (jjwt 0.13) |
 | Test / Quality | JUnit 5, ArchUnit, k6 (성능 측정) |
 | Infra / CI·CD | Docker, Docker Compose, AWS (EC2, RDS), GitHub Actions, GHCR, Flyway |
-<!--
+
 <br>
 
 ## API
@@ -288,7 +288,7 @@ erDiagram
 | POST | `/ai-search` | 자연어 카페 검색 | 필요 |
 
 </details>
--->
+
 <br>
 
 ## 실행 방법
@@ -326,7 +326,7 @@ k6 run -q perf/cafe-search.js
 ```
 
 </details>
-<!--
+
 <br>
 
 ## 테스트
@@ -335,7 +335,7 @@ k6 run -q perf/cafe-search.js
 
 현재 포함된 테스트
 - `ModuleDependencyTest`: ArchUnit으로 모듈 경계 규칙 11개 검증
--->
+
 <br>
 
 ## 배포
