@@ -440,8 +440,8 @@ flowchart LR
 
 | 블로그 | 내용 |
 | --- | --- |
-| [Docker 1~3](https://pparkcoder.tistory.com/링크) | 애플리케이션 컨테이너화 |
-| [AWS 1 - 인프라 구성](https://pparkcoder.tistory.com/링크) | EC2, RDS, 보안 그룹 구성 |
-| [AWS 2 - 첫 배포](https://pparkcoder.tistory.com/링크) | GHCR 푸시, EC2 수동 배포, Flyway 적용 |
-| [AWS 3 - GitHub Actions로 CI/CD 구성하기](https://pparkcoder.tistory.com/링크) | 워크플로 작성, Secrets와 배포용 SSH 키 |
-| [AWS 4 - 이전 CI/CD 방식과 비교](https://pparkcoder.tistory.com/링크) | S3 + CodeDeploy 방식과의 차이 |
+| [Docker 1~3](https://pparkcoder.tistory.com/124) | 애플리케이션 컨테이너화 |
+| [AWS 1 - 인프라 구성](https://pparkcoder.tistory.com/128) | EC2, RDS, 보안 그룹 구성 |
+| [AWS 2 - 첫 배포](https://pparkcoder.tistory.com/130) | GHCR 푸시, EC2 수동 배포, Flyway 적용 |
+| [AWS 3 - GitHub Actions로 CI/CD 구성하기](https://pparkcoder.tistory.com/131) | 워크플로 작성, Secrets와 배포용 SSH 키 |
+| [AWS 4 - 이전 CI/CD 방식과 비교](https://pparkcoder.tistory.com/132) | S3 + CodeDeploy 방식과의 차이 |
